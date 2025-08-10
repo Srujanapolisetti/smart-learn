@@ -97,37 +97,6 @@ window.onload = () => {
       }
     });
   }
-async function loadNextVideo(userId) {
-  const userRef = doc(db, "users", userId);
-  const userSnap = await getDoc(userRef);
-
-  const videoContainer = document.getElementById("nextVideo");
-
-  if (userSnap.exists()) {
-    const progress = userSnap.data().progress || {};
-    const currentCourse = Object.keys(progress)[0]; // for now take first course
-
-    if (currentCourse && courseVideos[currentCourse]) {
-      const courseData = progress[currentCourse];
-      let nextIndex = courseData.currentTopic || 0;
-
-      if (nextIndex >= courseData.totalTopics) {
-        videoContainer.innerHTML = `<p>🎉 You completed ${currentCourse}!</p>`;
-      } else {
-        videoContainer.innerHTML = `
-          <h3>Continue Learning: ${currentCourse}</h3>
-          <iframe src="${courseVideos[currentCourse][nextIndex]}" allowfullscreen></iframe>
-          <br><br>
-          <button onclick="goToNextVideo('${currentCourse}')">✅ Mark Complete & Next</button>
-        `;
-      }
-    } else {
-      videoContainer.innerHTML = `<p>No course progress found yet.</p>`;
-    }
-  } else {
-    videoContainer.innerHTML = `<p>No progress data available.</p>`;
-  }
-}
 
     // 🔊 Text-to-Speech for summary
   window.speakSummary = function () {
@@ -145,25 +114,3 @@ async function loadNextVideo(userId) {
   };
 
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Learn - Suggested Courses</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      margin: 0;
+      background-color: #f0f0f0;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: #003366;
+      color: white;
+      padding: 20px;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar h4 {
+      margin-top: 0;
+    }
+
+    .course-btn {
+      background: #005599;
+      border: none;
+      color: white;
+      padding: 10px;
+      margin-bottom: 10px;
+      width: 100%;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .topic-btn {
+      background: #337ab7;
+      border: none;
+      color: white;
+      padding: 8px 10px;
+      margin: 5px 0;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .content-area {
+      flex-grow: 1;
+      padding: 20px;
+    }
+
+    .video-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .video-container iframe {
+      width: 100%;
+      max-width: 720px;
+      height: 405px;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .welcome {
+      background-color: #fff3cd;
+      border: 1px solid #ffeeba;
+      padding: 15px;
+      border-radius: 5px;
+      font-size: 18px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <h4>Select Course</h4>
+    <div id="courseList"></div>
+
+    <h4>Topics</h4>
+    <ul id="topicList" style="list-style: none; padding: 0;"></ul>
+  </aside>
+
+
+  <main class="content-area">
+    <div id="welcomeBox" class="welcome">👋 Welcome! Please select a course to begin your journey.</div>
+
+    <section id="courseSection" style="display: none;">
+      <h3 id="topicTitle">Topic Content</h3>
+      <button class="mark-completed-btn" onclick="markCompleted()">✔️ Mark as Completed</button>
+      <div id="progressStatus"></div>
+      <div class="video-container" id="videoContainer"></div>
+      <button onclick="summarizeText()">📝 Summarize</button>
+<button onclick="speakSummary()">🔊 Listen to Summary</button>
+<div id="summaryContent"></div>
+    </section>
+  </main>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCW9iF0j5aA5-oSsj4-d4N13KxW8bRCKN8",
+      authDomain: "smartlearn-7503f.firebaseapp.com",
+      databaseURL: "https://smartlearn-7503f-default-rtdb.firebaseio.com",
+      projectId: "smartlearn-7503f",
+      storageBucket: "smartlearn-7503f.appspot.com",
+      messagingSenderId: "1004234602736",
+      appId: "1:1004234602736:web:abdc00d40a2402ab8b2a35"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const courseList = document.getElementById("courseList");
+    const topicList = document.getElementById("topicList");
+    const welcomeBox = document.getElementById("welcomeBox");
+    const courseSection = document.getElementById("courseSection");
+    const topicTitle = document.getElementById("topicTitle");
+    const videoContainer = document.getElementById("videoContainer");
+
+    let coursesData = {};
+
+    // Fetch all courses
+    async function loadCourses() {
+      const coursesRef = ref(db, "courses");
+      const snapshot = await get(coursesRef);
+
+      if (snapshot.exists()) {
+        coursesData = snapshot.val();
+        courseList.innerHTML = "";
+
+        Object.keys(coursesData).forEach(courseName => {
+          const btn = document.createElement("button");
+          btn.className = "course-btn";
+          btn.textContent = courseName;
+          btn.onclick = () => selectCourse(courseName);
+          courseList.appendChild(btn);
+        });
+      } else {
+        courseList.innerHTML = "<p>No courses available.</p>";
+      }
+    }
+
+    // Show topics for selected course
+    function selectCourse(courseName) {
+      topicList.innerHTML = "";
+      welcomeBox.style.display = "none";
+      courseSection.style.display = "block";
+
+      const topics = coursesData[courseName];
+      Object.keys(topics).forEach(topicName => {
+        const btn = document.createElement("button");
+        btn.className = "topic-btn";
+        btn.textContent = topicName;
+        btn.onclick = () => loadTopic(courseName, topicName);
+        topicList.appendChild(btn);
+      });
+    }
+
+    // Load topic video
+    function loadTopic(courseName, topicName) {
+      const videoURL = coursesData[courseName][topicName].video;
+      topicTitle.textContent = `${courseName} - ${topicName}`;
+      videoContainer.innerHTML = `<iframe src="${videoURL}" allowfullscreen></iframe>`;
+    }
+
+    loadCourses();
+  </script>
+</body>
+</html>
