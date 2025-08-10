@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Learn – Practice Programming</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f4faff;
+      padding: 30px;
+      color: #222;
+    }
+    h2 { color: #003366; font-weight: 600; }
+    .form-group { margin-bottom: 20px; }
+    select, button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      margin-right: 10px;
+    }
+    button {
+      background-color: #003366;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover { background-color: #0055aa; }
+    .question-box {
+      margin-top: 20px;
+      background-color: #ffffff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .question { 
+      margin-bottom: 30px; 
+      padding-bottom: 20px; 
+      border-bottom: 1px solid #ddd;
+    }
+    .meta { font-size: 14px; color: gray; margin-top: 5px; }
+    pre {
+      background: #f0f0f0; padding: 8px; border-radius: 4px;
+      overflow-x: auto; font-size: 14px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 5px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      font-family: monospace;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .output {
+      background: #e9ffe9;
+      padding: 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+      font-family: monospace;
+    }
+    .error { color: red; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <h2>Practice Programming Questions</h2>
+
+  <div class="form-group">
+    <label for="courseSelect">Choose a course:</label>
+    <select id="courseSelect">
+      <option value="">-- Select Course --</option>
+      <option value="Java">Java</option>
+      <option value="JavaScript">JavaScript</option>
+      <option value="Python">Python</option>
+    </select>
+
+    <label for="difficultySelect">Difficulty:</label>
+    <select id="difficultySelect">
+      <option value="">All</option>
+      <option value="Easy">Easy</option>
+      <option value="Medium">Medium</option>
+      <option value="Hard">Hard</option>
+    </select>
+
+    <button onclick="getQuestions()">Load Questions</button>
+  </div>
+
+  <div id="questionList" class="question-box"></div>
+  <div id="error" class="error"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+  // Firebase Config
+  const firebaseConfig = {
+  apiKey: "AIzaSyCW9iF0j5aA5-oSsj4-d4N13KxW8bRCKN8",
+  authDomain: "smartlearn-7503f.firebaseapp.com",
+  databaseURL: "https://smartlearn-7503f-default-rtdb.firebaseio.com",
+  projectId: "smartlearn-7503f",
+  storageBucket: "smartlearn-7503f.firebasestorage.app",
+  messagingSenderId: "1004234602736",
+  appId: "1:1004234602736:web:abdc00d40a2402ab8b2a35",
+  measurementId: "G-LP2VSC3XXZ"
+};
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  function getQuestions() {
+    const course = document.getElementById("courseSelect").value;
+    const difficultyFilter = document.getElementById("difficultySelect").value;
+    const questionList = document.getElementById("questionList");
+    const errorDiv = document.getElementById("error");
+
+    questionList.innerHTML = "";
+    errorDiv.textContent = "";
+
+    if (!course) {
+      errorDiv.textContent = "Please select a course.";
+      return;
+    }
+
+    db.ref("practiceQuestions/" + course).once("value")
+      .then(snapshot => {
+        if (snapshot.exists()) {
+          let questions = snapshot.val();
+          if (difficultyFilter) {
+            questions = questions.filter(q => q.difficulty === difficultyFilter);
+          }
+
+          if (questions.length === 0) {
+            questionList.innerHTML = "<p>No questions match your filter.</p>";
+            return;
+          }
+
+          questions.forEach((q, i) => {
+            const div = document.createElement("div");
+            div.className = "question";
+            div.innerHTML = `
+              <strong>Q${i + 1}: ${q.title}</strong><br>
+              <em>${q.question}</em><br>
+              <div class="meta">Difficulty: ${q.difficulty}</div>
+              <div class="meta">Tags: ${q.tags.join(", ")}</div>
+              <pre>Sample Input: ${q.sample_input}</pre>
+              <pre>Sample Output: ${q.sample_output}</pre>
+              <label><strong>Your Solution:</strong></label>
+              <textarea id="code-${i}" placeholder="Write your code here..."></textarea>
+              <button onclick="runCode('${course}','${i}')">Run Code</button>
+              <div id="output-${i}" class="output"></div>
+            `;
+            questionList.appendChild(div);
+          });
+        } else {
+          questionList.innerHTML = "<p>No questions found for this course.</p>";
+        }
+      })
+      .catch(error => {
+        console.error(error);
+        errorDiv.textContent = "⚠️ Failed to fetch questions.";
+      });
+  }
+
+  async function runCode(course, index) {
+    const code = document.getElementById(`code-${index}`).value;
+    const outputDiv = document.getElementById(`output-${index}`);
+
+    outputDiv.innerHTML = "⏳ Running...";
+
+    // If JS, run directly
+    if (course.toLowerCase() === "javascript") {
+      try {
+        const result = eval(code);
+        outputDiv.innerHTML = "✅ Output:<br>" + result;
+      } catch (err) {
+        outputDiv.innerHTML = "❌ Error:<br>" + err;
+      }
+      return;
+    }
+
+    // For Python / Java → use Piston API
+    let lang = course.toLowerCase();
+    if (lang === "java") lang = "java";
+    if (lang === "python") lang = "python3";
+
+    try {
+      const res = await fetch("https://emkc.org/api/v2/piston/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language: lang,
+          version: "*",
+          files: [{ name: "main." + (lang === "python3" ? "py" : lang), content: code }]
+        })
+      });
+
+      const data = await res.json();
+      outputDiv.innerHTML = "✅ Output:<br>" + (data.run.stdout || data.run.stderr || "No output");
+    } catch (err) {
+      outputDiv.innerHTML = "❌ Error running code.";
+    }
+  }
+</script>
+</body>
+</html>

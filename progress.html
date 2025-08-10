@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Learn - Progress</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4faff;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h2 {
+      color: #003366;
+      margin-bottom: 20px;
+    }
+
+    .course-progress {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .course-name {
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      background: #e0e0e0;
+      border-radius: 10px;
+      height: 25px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #0077b5;
+      text-align: right;
+      padding-right: 5px;
+      color: white;
+      font-size: 14px;
+      line-height: 25px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Your Course Progress</h2>
+  <div id="progressContainer"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-database.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCW9iF0j5aA5-oSsj4-d4N13KxW8bRCKN8",
+  authDomain: "smartlearn-7503f.firebaseapp.com",
+  databaseURL: "https://smartlearn-7503f-default-rtdb.firebaseio.com",
+  projectId: "smartlearn-7503f",
+  storageBucket: "smartlearn-7503f.appspot.com",
+  messagingSenderId: "1004234602736",
+  appId: "1:1004234602736:web:abdc00d40a2402ab8b2a35"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+
+const container = document.getElementById("progressContainer");
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    alert("Please log in first");
+    window.location.href = "login.html";
+    return;
+  }
+
+  const userRef = ref(db, `progress/${user.uid}`);
+  
+  // Listen for real-time updates
+  onValue(userRef, (snapshot) => {
+    if (!snapshot.exists()) {
+      container.innerHTML = "<p>No progress data found.</p>";
+      return;
+    }
+
+    const progressData = snapshot.val();
+    container.innerHTML = "";
+
+    Object.entries(progressData).forEach(([course, topics]) => {
+      const totalTopics = Object.keys(topics).length;
+      const completedTopics = Object.values(topics)
+        .filter(done => done === true || done === "true") // FIXED check
+        .length;
+
+      const percentage = Math.round((completedTopics / totalTopics) * 100);
+
+      const div = document.createElement("div");
+      div.className = "course-progress";
+      div.innerHTML = `
+        <div class="course-name">${course}</div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: ${percentage}%;">${percentage}%</div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  });
+});
+</script>
+
+</body>
+</html>

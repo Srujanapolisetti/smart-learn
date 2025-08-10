@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Learn - Course Content</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      height: 100vh;
+      background-color: #f0f0f0;
+    }
+    aside {
+      width: 250px;
+      background-color: #003366;
+      color: white;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    aside h3 {
+      margin-top: 0;
+    }
+    .topic {
+      margin: 10px 0;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 5px;
+      background-color: #005599;
+    }
+    .topic:hover {
+      background-color: #0077cc;
+    }
+    main {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: white;
+    }
+    .video-section iframe {
+      width: 100%;
+      max-width: 560px;
+      height: 315px;
+      margin-bottom: 15px;
+      border: none;
+    }
+    .audio-controls {
+      margin-top: 10px;
+    }
+    .audio-controls button,
+    .audio-controls select {
+      margin-right: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <aside>
+    <h3>Course Topics</h3>
+    <div id="sidebarTopics"></div>
+  </aside>
+
+  <main>
+    <h2 id="topicTitle">Select a topic</h2>
+
+    <section class="video-section">
+      <h3>Video Lessons</h3>
+      <div id="videoContainer"></div>
+    </section>
+
+    <section class="text-section">
+      <h3>Course Material</h3>
+      <div id="textContainer"></div>
+    </section>
+
+    <section class="audio-section">
+      <h3>Audio Narration</h3>
+      <div class="audio-controls">
+        <button onclick="playAudio()">Play</button>
+        <button onclick="pauseAudio()">Pause</button>
+        <label>Speed:
+          <select id="speedSelect" onchange="changeSpeed()">
+            <option value="1">1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const course = localStorage.getItem('selectedCourse') || 'java'; // e.g., 'java'
+    const sidebar = document.getElementById('sidebarTopics');
+    const textContainer = document.getElementById('textContainer');
+    const videoContainer = document.getElementById('videoContainer');
+    const topicTitle = document.getElementById('topicTitle');
+    let currentText = "";
+    let utterance;
+    const synth = window.speechSynthesis;
+
+    // Load topics for sidebar
+    fetch(`http://localhost:3000/content/text/topics/${course}`)
+      .then(res => res.json())
+      .then(data => {
+        const topics = data.topics;
+        topics.forEach(topic => {
+          const div = document.createElement('div');
+          div.className = "topic";
+          div.textContent = topic.replace(/-/g, ' ').toUpperCase();
+          div.onclick = () => loadTopic(topic);
+          sidebar.appendChild(div);
+        });
+      });
+
+    // Load topic content and videos
+    async function loadTopic(topicSlug) {
+      topicTitle.textContent = topicSlug.replace(/-/g, ' ').toUpperCase();
+      textContainer.innerHTML = "";
+      videoContainer.innerHTML = "";
+      currentText = "";
+
+      // Fetch text
+      const textRes = await fetch(`http://localhost:3000/content/text/${course}/${topicSlug}`);
+      const textData = await textRes.json();
+      const p = document.createElement("p");
+      p.textContent = textData.text;
+      currentText = textData.text;
+      textContainer.appendChild(p);
+
+      // Fetch videos
+      const videoRes = await fetch(`http://localhost:3000/content/videos/${topicSlug}`);
+      const videoData = await videoRes.json();
+      videoData.videos.forEach(url => {
+        const iframe = document.createElement("iframe");
+        iframe.src = url;
+        videoContainer.appendChild(iframe);
+      });
+    }
+
+    function playAudio() {
+      if (synth.speaking) return;
+      utterance = new SpeechSynthesisUtterance(currentText);
+      utterance.rate = parseFloat(document.getElementById("speedSelect").value);
+      synth.speak(utterance);
+    }
+
+    function pauseAudio() {
+      if (synth.speaking) synth.cancel();
+    }
+
+    function changeSpeed() {
+      if (utterance) {
+        utterance.rate = parseFloat(document.getElementById("speedSelect").value);
+      }
+    }
+  </script>
+</body>
+</html>

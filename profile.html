@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Learn - Profile</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background-color:white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px;
+    }
+
+    .profile-container {
+      background-color: #f0f4f8;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 600px;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .profile-header h2 {
+      color: #003366;
+    }
+
+    .settings-dropdown {
+      position: relative;
+    }
+
+    .settings-button {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      right: 0;
+      background-color: white;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      min-width: 120px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      z-index: 1;
+    }
+
+    .dropdown-content a {
+      padding: 10px;
+      display: block;
+      color: black;
+      text-decoration: none;
+    }
+
+    .dropdown-content a:hover {
+      background-color: #f5f5f5;
+    }
+
+    .settings-dropdown:hover .dropdown-content {
+      display: block;
+    }
+
+    .profile-pic {
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .profile-pic img {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #003366;
+    }
+
+    .profile-pic input {
+      margin-top: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    .save-btn {
+      background-color: #003366;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 15px;
+    }
+
+    .save-btn:hover {
+      background-color: #005199;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="profile-container">
+    <div class="profile-header">
+      <h2>Your Profile</h2>
+      <div class="settings-dropdown">
+        <button class="settings-button">⚙</button>
+        <div class="dropdown-content">
+          <a href="login.html">Logout</a>
+        </div>
+      </div>
+    </div>
+    <img src="login.png" class="center/>
+
+    <form id="profileForm">
+      <div class="form-group">
+        <label for="username">Name</label>
+        <input type="text" id="username">
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email">
+      </div>
+      <div class="form-group">
+        <label for="branch">Branch</label>
+        <input type="text" id="branch">
+      </div>
+      <div class="form-group">
+        <label for="courses">Interested Courses (comma-separated)</label>
+        <textarea id="courses">Java, Web Development, AI</textarea>
+      </div>
+      <button type="submit" class="save-btn">Save Changes</button>
+    </form>
+  </div>
+
+  <!-- Firebase Scripts -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCW9iF0j5aA5-oSsj4-d4N13KxW8bRCKN8",
+    authDomain: "smartlearn-7503f.firebaseapp.com",
+    projectId: "smartlearn-7503f",
+    storageBucket: "smartlearn-7503f.appspot.com",
+    messagingSenderId: "1004234602736",
+    appId: "1:1004234602736:web:abdc00d40a2402ab8b2a35"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      alert("No user logged in");
+      window.location.href = "login.html";
+      return;
+    }
+
+    const userRef = doc(db, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (userSnap.exists()) {
+      const userData = userSnap.data();
+      document.getElementById("username").value = userData.username || "";
+      document.getElementById("email").value = userData.email || "";
+      document.getElementById("branch").value = userData.branch || "";
+      document.getElementById("courses").value = (userData.courses || []).join(", ");
+    }
+  });
+
+  // Save profile changes
+  document.getElementById("profileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const updatedData = {
+      username: document.getElementById("username").value,
+      email: document.getElementById("email").value,
+      branch: document.getElementById("branch").value,
+      courses: document.getElementById("courses").value.split(",").map(c => c.trim())
+    };
+
+    await updateDoc(doc(db, "users", user.uid), updatedData);
+    alert("Profile updated!");
+  });
+</script>
+
+
+
+</body>
+</html>

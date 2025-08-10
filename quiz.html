@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Quiz</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #ccc;
+    }
+    .timer {
+      text-align: right;
+      font-weight: bold;
+      color: #d9534f;
+    }
+    .question {
+      margin-top: 20px;
+    }
+    .options label {
+      display: block;
+      margin: 8px 0;
+      background: #eee;
+      padding: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #submitBtn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    #resultContainer {
+      margin-top: 20px;
+      font-weight: bold;
+      color: green;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="timer" id="timer">Loading Timer...</div>
+    <h1>Smart Learn - Quiz</h1>
+    <div id="quizContainer">Loading Quiz...</div>
+    <button id="submitBtn">Submit</button>
+    <div id="resultContainer"></div>
+  </div>
+  <script type="module" src="js/quiz.js"></script>
+
+</body>
+</html>

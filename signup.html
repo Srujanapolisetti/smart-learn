@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Learn - Sign Up</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background-color: rgb(193, 227, 240);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      width: 300px;
+      position: relative;
+    }
+
+    .back-button {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: none;
+      border: none;
+      color: rgb(0, 0, 0);
+      cursor: pointer;
+      font-size: 20px;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 5px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      font-family: 'Fredoka One', cursive;
+      margin-bottom: 20px;
+      justify-content: center;
+    }
+
+    .logo {
+      width: 50px;
+      height: 50px;
+      margin-right: 12px;
+    }
+
+    .title {
+      font-size: 30px;
+      color: rgb(17, 0, 77);
+      text-align: center;
+    }
+
+    .signup-form h2 {
+      margin-bottom: 20px;
+      color: #1D301D;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .input-group input {
+      width: 90%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px;
+      background-color: rgb(17, 0, 77);
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="back-button" onclick="location.href='landing.html'">&larr;</button>
+    <header>
+      <img src="logo.png" alt="Logo" class="logo" />
+      <h1 class="title">Smart Learn</h1>
+    </header>
+    <div class="signup-form">
+      <form id="signupForm">
+        <h2>SIGN UP</h2>
+        <div class="input-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" required />
+        </div>
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required />
+        </div>
+        <button type="submit" class="btn">SIGN UP</button>
+        </div>
+                    <p>Already a user? <a href="login.html">LOGIN</a></p>
+                </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK and Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCW9iF0j5aA5-oSsj4-d4N13KxW8bRCKN8",
+      authDomain: "smartlearn-7503f.firebaseapp.com",
+      projectId: "smartlearn-7503f",
+      storageBucket: "smartlearn-7503f.appspot.com",
+      messagingSenderId: "1004234602736",
+      appId: "1:1004234602736:web:abdc00d40a2402ab8b2a35"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    document.getElementById("signupForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const username = document.getElementById("username").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = "TempPass123!"; // Temporary password; will update later
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = userCredential.user.uid;
+
+        await setDoc(doc(db, "users", uid), {
+          username,
+          email,
+          passwordSetupComplete: false
+        });
+
+        localStorage.setItem("currentUserUID", uid); // store UID for next step
+        window.location.href = "signup2.html";
+      } catch (error) {
+        alert("Signup error: " + error.message);
+        console.error(error);
+      }
+    });
+  </script>
+</body>
+</html>

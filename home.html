@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Learn - Home</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      height: 100vh;
+      background-color: #f5faff;
+    }
+
+    .sidebar {
+      width: 220px;
+      background-color: #003366;
+      color: white;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sidebar h2 {
+      margin-bottom: 30px;
+      font-size: 24px;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .sidebar a {
+      text-decoration: none;
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+      transition: background-color 0.3s;
+      display: block;
+    }
+
+    .sidebar a:hover {
+      background-color: #005599;
+    }
+
+    .main-content {
+      flex-grow: 1;
+      padding: 30px;
+    }
+
+    .main-content h1 {
+      color: #003366;
+      margin-bottom: 10px;
+    }
+
+    .main-content p {
+      color: #333;
+    }
+     .video-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-top: 15px;
+    }
+    iframe {
+      width: 80%;
+      max-width: 900px;
+      height: 500px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>Smart Learn</h2>
+    <a href="profile.html">👤 Profile</a>
+    <a href="suggested.html">🎯 Courses</a>
+    <a href="quiz.html">🧠 Quiz</a>
+    <a href="practice.html">💻 Practice Coding</a>
+    <a href="progress.html">📈 Course Progress</a>
+    <a href="feedback.html">🗣 Feedback</a>
+  </div>
+
+  <div class="main-content">
+  <h1>Welcome to Smart Learn!</h1>
+  <p>Select an option from the left panel to get started.</p>
+
+  <!-- Continue Your Course Section inside main-content -->
+  <h2>🎯 Continue Your Course</h2>
+  <div id="continueCourseContainer" style="margin-top: 15px;">
+    <!-- Video will be injected here -->
+  </div>
+</div>
+
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+  import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-database.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCW9iF0j5aA5-oSsj4-d4N13KxW8bRCKN8",
+    authDomain: "smartlearn-7503f.firebaseapp.com",
+    databaseURL: "https://smartlearn-7503f-default-rtdb.firebaseio.com",
+    projectId: "smartlearn-7503f",
+    storageBucket: "smartlearn-7503f.appspot.com",
+    messagingSenderId: "1004234602736",
+    appId: "1:1004234602736:web:abdc00d40a2402ab8b2a35"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+
+  const container = document.getElementById("continueCourseContainer");
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      container.innerHTML = `<p>Please log in to see your course.</p>`;
+      return;
+    }
+
+    const progressRef = ref(db, `progress/${user.uid}`);
+    const snapshot = await get(progressRef);
+
+    if (!snapshot.exists()) {
+      container.innerHTML = `<p>No course progress found yet.</p>`;
+      return;
+    }
+
+    const progressData = snapshot.val();
+    const firstCourse = Object.keys(progressData)[0];
+    const completedTopics = Object.keys(progressData[firstCourse] || {});
+    
+    // Get first incomplete topic
+    const courseRef = ref(db, `courses/${firstCourse}`);
+    const courseSnap = await get(courseRef);
+
+    if (!courseSnap.exists()) {
+      container.innerHTML = `<p>No topics found for your course.</p>`;
+      return;
+    }
+
+    const topics = courseSnap.val();
+    const nextTopic = Object.keys(topics).find(t => !progressData[firstCourse][t]);
+
+    if (nextTopic) {
+      container.innerHTML = `
+        <h3>${firstCourse} - ${nextTopic}</h3>
+        <iframe src="${topics[nextTopic].video}" 
+                style="width: 100%; height: 450px; border: none; border-radius: 10px;" 
+                allowfullscreen></iframe>
+      `;
+    } else {
+      container.innerHTML = `<p>🎉 You have completed all topics in ${firstCourse}!</p>`;
+    }
+  });
+</script>
+
+</body>
+</html>
